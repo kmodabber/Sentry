@@ -1,0 +1,212 @@
+[
+  {
+    "name": "clean page: nothing fired",
+    "results": [
+      { "check": "lookalike", "signal": "ok", "points": 0, "reason": null },
+      { "check": "red_flags", "signal": "ok", "points": 0, "reason": null }
+    ],
+    "expected": { "verdict": "likely_safe", "score": 0 }
+  },
+  {
+    "name": "lookalike domain alone is dangerous",
+    "results": [
+      {
+        "check": "lookalike",
+        "signal": "danger",
+        "points": 80,
+        "reason": "This looks like paypal.com but it is not."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 80 }
+  },
+  {
+    "name": "brand in the wrong place alone is suspicious",
+    "results": [
+      {
+        "check": "brand_misuse",
+        "signal": "warn",
+        "points": 50,
+        "reason": "It mentions Interac, but the site is etransfer-refund.com."
+      }
+    ],
+    "expected": { "verdict": "suspicious", "score": 50 }
+  },
+  {
+    "name": "two checks add up and are capped at 100",
+    "results": [
+      {
+        "check": "lookalike",
+        "signal": "danger",
+        "points": 80,
+        "reason": "This looks like paypal.com but it is not."
+      },
+      {
+        "check": "brand_misuse",
+        "signal": "warn",
+        "points": 50,
+        "reason": "It mentions PayPal, but the site is paypa1.com."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 100 }
+  },
+  {
+    "name": "Safe Browsing hit with full points is dangerous at 100",
+    "results": [
+      {
+        "check": "safebrowsing",
+        "signal": "danger",
+        "points": 100,
+        "feedHit": true,
+        "source": "google",
+        "reason": "Google lists this page as phishing."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 100 }
+  },
+  {
+    "name": "a feed hit is dangerous even when it carries few points",
+    "results": [
+      {
+        "check": "openphish",
+        "signal": "danger",
+        "points": 10,
+        "feedHit": true,
+        "reason": "This page is on the OpenPhish list."
+      },
+      { "check": "red_flags", "signal": "ok", "points": 0, "reason": null }
+    ],
+    "expected": { "verdict": "dangerous", "score": 100 }
+  },
+  {
+    "name": "a feed hit beats a known site",
+    "results": [
+      {
+        "check": "safebrowsing",
+        "signal": "danger",
+        "points": 100,
+        "feedHit": true,
+        "source": "google",
+        "reason": "Google lists this page as phishing."
+      },
+      {
+        "check": "known_site",
+        "signal": "info",
+        "points": 0,
+        "reason": "This is a well-known site."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 100 }
+  },
+  {
+    "name": "ML alone is capped at 35: suspicious, never dangerous",
+    "results": [
+      {
+        "check": "ml",
+        "signal": "warn",
+        "points": 100,
+        "reason": "The address looks like many phishing links."
+      }
+    ],
+    "expected": { "verdict": "suspicious", "score": 35 }
+  },
+  {
+    "name": "ML adds to other checks, up to its cap",
+    "results": [
+      {
+        "check": "ml",
+        "signal": "warn",
+        "points": 100,
+        "reason": "The address looks like many phishing links."
+      },
+      {
+        "check": "red_flags",
+        "signal": "warn",
+        "points": 35,
+        "reason": "This link is shortened, so we cannot see where it goes."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 70 }
+  },
+  {
+    "name": "a known site is capped at 15",
+    "results": [
+      {
+        "check": "known_site",
+        "signal": "info",
+        "points": 0,
+        "reason": "This is a well-known site."
+      },
+      {
+        "check": "lookalike",
+        "signal": "danger",
+        "points": 80,
+        "reason": "This looks like paypal.com but it is not."
+      }
+    ],
+    "expected": { "verdict": "likely_safe", "score": 15 }
+  },
+  {
+    "name": "a known site under the cap keeps its own score",
+    "results": [
+      {
+        "check": "known_site",
+        "signal": "info",
+        "points": 0,
+        "reason": "This is a well-known site."
+      },
+      {
+        "check": "red_flags",
+        "signal": "warn",
+        "points": 10,
+        "reason": "This address has many subdomains."
+      }
+    ],
+    "expected": { "verdict": "likely_safe", "score": 10 }
+  },
+  {
+    "name": "a known-site check that did not match changes nothing",
+    "results": [
+      { "check": "known_site", "signal": "ok", "points": 0, "reason": null },
+      {
+        "check": "lookalike",
+        "signal": "danger",
+        "points": 80,
+        "reason": "This looks like paypal.com but it is not."
+      }
+    ],
+    "expected": { "verdict": "dangerous", "score": 80 }
+  },
+  {
+    "name": "a failed check adds nothing and is never a pass",
+    "results": [
+      { "check": "safebrowsing", "signal": "error", "points": 100, "reason": null },
+      {
+        "check": "red_flags",
+        "signal": "warn",
+        "points": 40,
+        "reason": "This page uses a bare number address instead of a name."
+      }
+    ],
+    "expected": { "verdict": "suspicious", "score": 40 }
+  },
+  {
+    "name": "just under the suspicious threshold",
+    "results": [{ "check": "red_flags", "signal": "warn", "points": 34, "reason": "x" }],
+    "expected": { "verdict": "likely_safe", "score": 34 }
+  },
+  {
+    "name": "at the suspicious threshold",
+    "results": [{ "check": "red_flags", "signal": "warn", "points": 35, "reason": "x" }],
+    "expected": { "verdict": "suspicious", "score": 35 }
+  },
+  {
+    "name": "just under the dangerous threshold",
+    "results": [{ "check": "red_flags", "signal": "warn", "points": 69, "reason": "x" }],
+    "expected": { "verdict": "suspicious", "score": 69 }
+  },
+  {
+    "name": "at the dangerous threshold",
+    "results": [{ "check": "red_flags", "signal": "warn", "points": 70, "reason": "x" }],
+    "expected": { "verdict": "dangerous", "score": 70 }
+  }
+]
