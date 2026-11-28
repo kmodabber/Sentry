@@ -94,10 +94,30 @@ describe("findBrandMisuse (STY-70, STY-FR-17)", () => {
     expect(match?.brand.id).toBe("interac");
   });
 
-  it("also catches a brand keyword hyphenated into the path, not just the hostname", () => {
-    const match = findBrandMisuse(parseUrl("https://example.com/interac-login-verify"));
-    expect(match).toMatchObject({ where: "path" });
-    expect(match?.brand.id).toBe("interac");
+  it.each([
+    "https://en.wikipedia.org/wiki/PayPal",
+    "https://github.com/microsoft/vscode",
+    "https://www.reddit.com/r/apple",
+    "https://example.com/recipes/apple-pie",
+    "https://news.example.com/story/amazon-warehouse-strike",
+    "https://example.com/interac-login-verify",
+  ])("does not flag a brand name that only appears in the path: %s", (url) => {
+    expect(findBrandMisuse(parseUrl(url))).toBeNull();
+  });
+
+  it.each([
+    "https://google.ca/",
+    "https://www.paypal.ca/signin",
+    "https://microsoft.ca/",
+    "https://amazon.de/",
+    "https://apple.co/",
+  ])("does not flag a brand's own name on another ending, or a safe domain: %s", (url) => {
+    expect(findBrandMisuse(parseUrl(url))).toBeNull();
+  });
+
+  it("still flags a brand's name hyphenated into the domain, or on a .co ending", () => {
+    expect(findBrandMisuse(parseUrl("https://paypal-secure.com/"))?.where).toBe("domain");
+    expect(findBrandMisuse(parseUrl("https://paypal.co/"))?.brand.id).toBe("paypal");
   });
 });
 

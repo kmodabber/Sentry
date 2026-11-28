@@ -13,3 +13,4 @@ abc.com,rbc.com,the ABC television network, unrelated to RBC
 tv.com,td.com,a long-running TV listings and reviews site, unrelated to TD
 wine.com,wise.com,the largest online wine retailer in the US, unrelated to Wise
 hive.com,live.com,a project management company, unrelated to Microsoft's live.com
+apple.co,apple.com,Apple's own short domain that redirects to apple.com (the .co ending is otherwise treated as a trick)

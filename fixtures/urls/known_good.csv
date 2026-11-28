@@ -2,3 +2,10 @@ url,reason
 https://www.paypal.com/,real brand domain
 https://www.microsoft.com/,real brand domain
 https://example.com/,reserved example domain
+https://www.google.ca/,real country site of a brand (same name, other ending)
+https://www.amazon.de/,real country site of a brand (same name, other ending)
+https://www.bbc.com/,real short-name site that is 1 letter from rbc.com
+https://www.nhl.com/,real short-name site that is 1 letter from dhl.com
+https://en.wikipedia.org/wiki/PayPal,brand name only in the path
+https://github.com/microsoft/vscode,brand name only in the path
+https://www.reddit.com/r/apple,brand name only in the path

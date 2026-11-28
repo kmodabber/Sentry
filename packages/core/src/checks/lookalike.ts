@@ -1,16 +1,17 @@
 // Lookalike domain check (STY-68, STY-FR-15).
 //
-// Flags a domain that's a small edit away from a brand's real domain: paypa1.com for
-// paypal.com, rnicrosoft.com for microsoft.com. Edit distance is computed over the whole
-// registrable domain, including the suffix, so a TLD swap counts too (tdcanadatrust.co is
-// one edit from tdcanadatrust.com).
+// Flags a domain whose NAME (the part before the ending) is a small edit away from a brand's
+// real name: paypa1.com for paypal.com, rnicrosoft.com for microsoft.com. The ending is not
+// part of the comparison (the follow-up to STY-68 after it marked real country sites such as
+// google.ca and amazon.de Dangerous):
+//   - Same name, different ending is a real country site, not a fake: google.ca is fine.
+//   - The one exception is a .co ending, the classic trick (tdcanadatrust.co, canadapost.co).
+//     A real .co site goes in brands/safe-domains.txt (apple.co).
 //
-// "1 edit for short names" (STY-FR-15): a real domain SHORT_DOMAIN_LENGTH characters or
-// fewer only allows 1 edit, not 2. At that length, allowing 2 edits would flag huge numbers
-// of unrelated real sites — bmo.com and bmw.com are already 1 edit apart on their own, and a
-// 2-edit radius around a 6-to-8-character domain catches far more collisions than a 2-edit
-// radius around "microsoft.com" does. Longer domains allow 2, which is what catches
-// rnicrosoft.com (2 edits from microsoft.com) and arnazon.com (2 edits from amazon.com).
+// Short names (4 letters or fewer: bbc, nhl, rbc) only count lookalike swaps (0 for o, 1 for l
+// or i, rn for m). A plain 1-letter edit around a 3-letter name catches unrelated real sites
+// (bbc.com is one edit from rbc.com, nhl.com from dhl.com). Longer names allow up to 2 edits,
+// which is what catches rnicrosoft.com (2 edits from microsoft.com) and arnazon.com.
 //
 // Never flags a brand's own real domain (TC-07), or anything in brands/safe-domains.txt: real
 // domains the STY-67 review found sitting one edit from a protected brand (cbc.ca vs nbc.ca,
@@ -24,8 +25,39 @@ import safeDomainsRaw from "../../../../brands/safe-domains.txt?raw";
 
 const BRANDS = brandsJson as Brand[];
 
-/** Real domains this length or shorter only allow 1 edit, not 2. See file header. */
-const SHORT_DOMAIN_LENGTH = 8;
+/** Names (the part before the ending) this length or shorter only allow lookalike swaps. */
+const SHORT_NAME_LENGTH = 4;
+
+/** The only ending that counts as a trick when the name is a brand's real name. */
+const TRICK_ENDING = "co";
+
+/** Splits "paypal.com" into its name ("paypal") and ending ("com"); "bbc.co.uk" → "bbc", "co.uk". */
+function splitDomain(domain: string): { name: string; ending: string } {
+  const dot = domain.indexOf(".");
+  return dot === -1
+    ? { name: domain, ending: "" }
+    : { name: domain.slice(0, dot), ending: domain.slice(dot + 1) };
+}
+
+/**
+ * Folds the swaps phishers use (0 for o, 1 for l or i, rn for m) into one form, so two names
+ * that differ only by those swaps come out equal. Used for names of 4 letters or fewer.
+ */
+function foldSwaps(name: string): string {
+  return name.replace(/rn/g, "m").replace(/0/g, "o").replace(/[1i]/g, "l");
+}
+
+/**
+ * True when `domain` carries a brand's real name with a different ending (google.ca,
+ * amazon.de), which is a real country site, not a fake. A .co ending is the one exception:
+ * it's the classic one-letter-short trick (tdcanadatrust.co), so it's never treated as real.
+ * The real domains themselves return false; they are handled separately.
+ */
+export function isBrandNameWithOtherEnding(domain: string, brands: Brand[] = BRANDS): boolean {
+  const { name, ending } = splitDomain(domain.toLowerCase());
+  if (!ending || ending === TRICK_ENDING) return false;
+  return brands.some((b) => b.domains.some((d) => splitDomain(d.toLowerCase()).name === name));
+}
 
 function parseSafeDomains(raw: string): Set<string> {
   const domains = raw
@@ -74,13 +106,27 @@ export function findLookalike(
   const realDomains = brands.flatMap((b) => b.domains.map((d) => d.toLowerCase()));
   if (realDomains.includes(domain)) return null;
 
+  // Same name, different ending (google.ca): a real country site. Only .co is a trick.
+  if (isBrandNameWithOtherEnding(domain, brands)) return null;
+
+  const { name, ending } = splitDomain(domain);
   let best: LookalikeMatch | null = null;
   for (const real of realDomains) {
-    const cap = real.length <= SHORT_DOMAIN_LENGTH ? 1 : 2;
-    const edits = editDistance(domain, real);
-    if (edits >= 1 && edits <= cap && (!best || edits < best.edits)) {
-      best = { brandDomain: real, edits };
+    const { name: realName } = splitDomain(real);
+    let edits: number;
+    if (name === realName) {
+      // Only reachable with the .co ending: one edit away from the real domain.
+      if (ending !== TRICK_ENDING) continue;
+      edits = 1;
+    } else if (realName.length <= SHORT_NAME_LENGTH) {
+      // Short names collide with unrelated real names (bbc/rbc, nhl/dhl): only a swap counts.
+      if (foldSwaps(name) !== foldSwaps(realName)) continue;
+      edits = Math.max(1, editDistance(name, realName));
+    } else {
+      edits = editDistance(name, realName);
+      if (edits < 1 || edits > 2) continue;
     }
+    if (!best || edits < best.edits) best = { brandDomain: real, edits };
   }
   return best;
 }
