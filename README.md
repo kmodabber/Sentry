@@ -1,7 +1,6 @@
 # PhishClaw
 
-A Chrome extension that tells you, in plain language, whether the page you're on is likely phishing, and why.
-
+Free, open-source Chrome extension that checks a page or link for phishing in one click and explains why, using Google Safe Browsing, lookalike-domain checks and a small on-device ML model. Nothing about your browsing leaves the browser.
 ## Run it
 
 1. Install Node 22 and git, then run `corepack enable`
