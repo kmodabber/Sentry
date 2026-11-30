@@ -1,6 +1,5 @@
 import type { CheckResult, Reason, Signal, VerdictLabel } from "@sentry-ext/contracts";
 import scoring from "./scoring.json";
-import { isKnownSiteHit } from "./checks/known-site";
 
 const SIGNAL_ORDER: Record<Signal, number> = {
   danger: 0,
@@ -12,8 +11,36 @@ const SIGNAL_ORDER: Record<Signal, number> = {
 };
 
 /**
- * Stand-in scorer: a feed hit means dangerous, otherwise a simple sum of points.
- * Brandon replaces this with the tuned scorer in Stage 3 (STY-FR-22, 23).
+ * Points a result adds to the score. Failed checks add nothing (they show up in
+ * Verdict.missing, never as a pass). The ML model adds at most scoring.ml.maxPoints, so it
+ * never decides a verdict alone (doc 02 section 6, TC-09).
+ */
+function countedPoints(r: CheckResult): number {
+  if (r.signal === "error" || r.signal === "skipped") return 0;
+  const points = Math.max(0, r.points);
+  return r.check === "ml" ? Math.min(points, scoring.ml.maxPoints) : points;
+}
+
+/**
+ * A site the known-sites check recognised (STY-FR-19). That check reports a match as
+ * signal "info" or "ok" with its reason ("This is a well-known site."), and no match as a
+ * null reason, so a reason on a known_site result is what means "known".
+ */
+function isKnownSite(r: CheckResult): boolean {
+  return (
+    r.check === "known_site" && (r.signal === "info" || r.signal === "ok") && r.reason !== null
+  );
+}
+
+/**
+ * Combines C1 check results into a score, a verdict and the top reasons (STY-FR-22,
+ * doc 02 section 6):
+ *  1. A feed hit is Dangerous with score 100, whatever else the checks say.
+ *  2. Otherwise add every check's points, capped at 100; ML adds at most 35.
+ *  3. A known site with no feed hit is capped at 15 (Likely safe).
+ *  4. Likely safe below 35, Suspicious from 35, Dangerous from 70 (thresholds in scoring.json).
+ *  5. The reasons are the top 2 to 4: fewer only when fewer checks gave one.
+ * Weights are placeholders until the Stage 3 tuning (STY-FR-23).
  */
 export function scoreResults(results: CheckResult[]): {
   verdict: VerdictLabel;
@@ -21,18 +48,18 @@ export function scoreResults(results: CheckResult[]): {
   reasons: Reason[];
 } {
   const feedHit = results.some((r) => r.feedHit);
-  // A feed hit overrides the known-sites cap: a listed page on a popular domain is still listed.
-  const knownSite = feedHit ? undefined : results.find(isKnownSiteHit);
+  // STY-FR-19: on a known site with no feed hit, "well-known site" is why the verdict is
+  // Likely safe, so it leads even though it adds no points. Next to a feed hit it would only
+  // confuse, so it is left out.
+  const knownSite = feedHit ? undefined : results.find(isKnownSite);
   const reasons = results
     .filter((r) => r.reason !== null && r.signal !== "error" && r.signal !== "skipped")
-    // "Well-known site" next to a feed's "dangerous" would only confuse.
-    .filter((r) => !(feedHit && isKnownSiteHit(r)))
-    // On a known site, "well-known site" is why the verdict is what it is, so it leads.
+    .filter((r) => !(feedHit && isKnownSite(r)))
     .sort(
       (a, b) =>
         Number(b === knownSite) - Number(a === knownSite) ||
         SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] ||
-        b.points - a.points,
+        countedPoints(b) - countedPoints(a),
     )
     .slice(0, scoring.maxReasons)
     .map((r): Reason => ({
@@ -45,14 +72,10 @@ export function scoreResults(results: CheckResult[]): {
     return { verdict: "dangerous", score: 100, reasons };
   }
 
-  // Failed checks add nothing, but they show up in Verdict.missing, never as a pass.
-  const sum = results
-    .filter((r) => r.signal !== "error" && r.signal !== "skipped")
-    .reduce((total, r) => total + r.points, 0);
+  const sum = results.reduce((total, r) => total + countedPoints(r), 0);
+  const capped = Math.min(100, Math.round(sum));
+  const score = knownSite ? Math.min(capped, scoring.knownSite.capScore) : capped;
   const { suspicious, dangerous } = scoring.thresholds;
-  // Known-sites cap (STY-FR-19, TC-08; 15 per STY-FR-22): a well-known site with no feed hit
-  // scores at most knownSiteCap, which is below the suspicious threshold, so it is likely_safe.
-  const score = Math.min(knownSite ? scoring.knownSiteCap : 100, Math.round(sum));
   const verdict: VerdictLabel =
     score >= dangerous ? "dangerous" : score >= suspicious ? "suspicious" : "likely_safe";
   return { verdict, score, reasons };

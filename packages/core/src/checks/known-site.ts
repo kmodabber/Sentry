@@ -2,8 +2,8 @@
 //
 // A page whose registrable domain is in the bundled known-sites list (Tranco top 10,000 minus
 // free-hosting, shortener and user-content domains, see lists/known_sites.txt) is reported as
-// "well-known site". It adds no points; the scorer reads it and caps the verdict at likely_safe
-// unless a feed (Safe Browsing, OpenPhish, URLhaus) has listed the URL.
+// "well-known site". It adds no points; the scorer (STY-75) reads a known_site result with a
+// reason as a match and caps the score at 15 (likely_safe) unless a feed has listed the URL.
 //
 // Matched on ParsedUrl.domain, so accounts.google.com counts as google.com, but a hostname on a
 // hosting platform never counts, even under a known domain (sites.google.com/view/paypal-login).
@@ -38,12 +38,3 @@ export const knownSiteCheck: Check = {
     };
   },
 };
-
-/** True when `result` is a known_site result that found the page on the known-sites list. */
-export function isKnownSiteHit(result: CheckResult): boolean {
-  return (
-    result.check === "known_site" &&
-    result.signal === "ok" &&
-    (result.evidence as { known?: unknown } | undefined)?.known === true
-  );
-}
