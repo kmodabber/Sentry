@@ -4,6 +4,7 @@ import {
   createLookalikeCheck,
   createSafeBrowsingCheck,
   createWorkerClient,
+  knownSiteCheck,
   redFlagsCheck,
   runPipeline,
 } from "@sentry-ext/core";
@@ -23,13 +24,14 @@ const WORKER_URL: string =
   (import.meta.env.DEV ? "http://localhost:8787" : DEPLOYED_WORKER_URL);
 // One instance for the background's lifetime, so its Safe Browsing cache is shared by all checks.
 // Every check is real now: red_flags (STY-71), Safe Browsing (STY-63), lookalike (STY-68),
-// disguised characters (STY-69) and brand-in-the-wrong-place (STY-70).
+// disguised characters (STY-69), brand-in-the-wrong-place (STY-70) and known sites (STY-FR-19).
 const CHECKS = [
   redFlagsCheck,
   createSafeBrowsingCheck(createWorkerClient(WORKER_URL)),
   createLookalikeCheck(),
   createDisguisedCharactersCheck(),
   createBrandMisuseCheck(),
+  knownSiteCheck,
 ];
 
 export default defineBackground(() => {

@@ -32,4 +32,10 @@ export {
   findBrandMisuse,
   type BrandMisuseMatch,
 } from "./checks/brand-misuse";
+export {
+  findKnownSite,
+  isKnownSiteHit,
+  knownSiteCheck,
+  KNOWN_SITE_REASON,
+} from "./checks/known-site";
 export { createWorkerClient, WorkerRequestError, type WorkerClient } from "./worker-client";

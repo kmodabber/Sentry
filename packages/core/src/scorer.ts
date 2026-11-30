@@ -1,5 +1,6 @@
 import type { CheckResult, Reason, Signal, VerdictLabel } from "@sentry-ext/contracts";
 import scoring from "./scoring.json";
+import { isKnownSiteHit } from "./checks/known-site";
 
 const SIGNAL_ORDER: Record<Signal, number> = {
   danger: 0,
@@ -19,9 +20,20 @@ export function scoreResults(results: CheckResult[]): {
   score: number;
   reasons: Reason[];
 } {
+  const feedHit = results.some((r) => r.feedHit);
+  // A feed hit overrides the known-sites cap: a listed page on a popular domain is still listed.
+  const knownSite = feedHit ? undefined : results.find(isKnownSiteHit);
   const reasons = results
     .filter((r) => r.reason !== null && r.signal !== "error" && r.signal !== "skipped")
-    .sort((a, b) => SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] || b.points - a.points)
+    // "Well-known site" next to a feed's "dangerous" would only confuse.
+    .filter((r) => !(feedHit && isKnownSiteHit(r)))
+    // On a known site, "well-known site" is why the verdict is what it is, so it leads.
+    .sort(
+      (a, b) =>
+        Number(b === knownSite) - Number(a === knownSite) ||
+        SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] ||
+        b.points - a.points,
+    )
     .slice(0, scoring.maxReasons)
     .map((r): Reason => ({
       text: r.reason as string,
@@ -29,7 +41,7 @@ export function scoreResults(results: CheckResult[]): {
       ...(r.source && { source: r.source }),
     }));
 
-  if (results.some((r) => r.feedHit)) {
+  if (feedHit) {
     return { verdict: "dangerous", score: 100, reasons };
   }
 
@@ -37,8 +49,10 @@ export function scoreResults(results: CheckResult[]): {
   const sum = results
     .filter((r) => r.signal !== "error" && r.signal !== "skipped")
     .reduce((total, r) => total + r.points, 0);
-  const score = Math.min(100, Math.round(sum));
   const { suspicious, dangerous } = scoring.thresholds;
+  // Known-sites cap (STY-FR-19, TC-08): a well-known site with no feed hit is at most
+  // likely_safe, and its score stays under the suspicious threshold so the two agree.
+  const score = Math.min(knownSite ? suspicious - 1 : 100, Math.round(sum));
   const verdict: VerdictLabel =
     score >= dangerous ? "dangerous" : score >= suspicious ? "suspicious" : "likely_safe";
   return { verdict, score, reasons };

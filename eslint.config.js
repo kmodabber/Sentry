@@ -29,4 +29,11 @@ export default tseslint.config(
       globals: { process: "readonly", console: "readonly", URL: "readonly" },
     },
   },
+  {
+    // Plain Node build scripts, e.g. packages/core/scripts/build-known-sites.mjs.
+    files: ["packages/*/scripts/**/*.mjs"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly", fetch: "readonly" },
+    },
+  },
 );
