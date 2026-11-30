@@ -39,4 +39,20 @@ export {
   FEED_CHECK_IDS,
   type ChecksOptions,
 } from "./checks/all";
+export {
+  buildOpenPhishIndex,
+  createOpenPhishCheck,
+  createOpenPhishFeed,
+  hostIsOwnedByOnePublisher,
+  memoryStore,
+  OPENPHISH_HOST_REASON,
+  OPENPHISH_REFRESH_MS,
+  OPENPHISH_STORAGE_KEY,
+  OPENPHISH_URL_REASON,
+  type KeyValueStore,
+  type OpenPhishFeed,
+  type OpenPhishIndex,
+  type OpenPhishMatch,
+  type StoredOpenPhishList,
+} from "./checks/openphish";
 export { createWorkerClient, WorkerRequestError, type WorkerClient } from "./worker-client";

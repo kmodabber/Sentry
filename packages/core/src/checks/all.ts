@@ -6,6 +6,12 @@ import { createBrandMisuseCheck } from "./brand-misuse";
 import { createDisguisedCharactersCheck } from "./disguised-characters";
 import { knownSiteCheck } from "./known-site";
 import { createLookalikeCheck } from "./lookalike";
+import {
+  createOpenPhishCheck,
+  createOpenPhishFeed,
+  memoryStore,
+  type OpenPhishFeed,
+} from "./openphish";
 import { redFlagsCheck } from "./red-flags";
 import { createSafeBrowsingCheck } from "./safebrowsing";
 
@@ -20,14 +26,26 @@ export interface ChecksOptions {
   worker?: WorkerClient;
   /** False leaves out every feed check: the "new pages" setup, where no feed knows the URL yet. */
   feeds?: boolean;
+  /**
+   * The OpenPhish list (STY-64). The extension passes one backed by chrome.storage.local so it
+   * can also refresh it on a 12-hour alarm; otherwise the list is kept in memory.
+   */
+  openPhish?: OpenPhishFeed;
 }
 
 /** Every check the extension runs, in a fresh instance (each feed check keeps its own cache). */
-export function createChecks({ worker, feeds = true }: ChecksOptions = {}): Check[] {
+export function createChecks({ worker, feeds = true, openPhish }: ChecksOptions = {}): Check[] {
+  const feedChecks =
+    feeds && worker
+      ? [
+          createSafeBrowsingCheck(worker),
+          createOpenPhishCheck(openPhish ?? createOpenPhishFeed({ worker, store: memoryStore() })),
+        ]
+      : [];
   // Same order as the extension always used: ties between reasons keep this order.
   return [
     redFlagsCheck,
-    ...(feeds && worker ? [createSafeBrowsingCheck(worker)] : []),
+    ...feedChecks,
     createLookalikeCheck(),
     createDisguisedCharactersCheck(),
     createBrandMisuseCheck(),
