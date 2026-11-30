@@ -1,0 +1,19 @@
+{
+  "name": "@sentry-ext/eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "evaluate": "node bin/evaluate.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@sentry-ext/contracts": "workspace:*",
+    "@sentry-ext/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "vite": "^8.3.5"
+  }
+}

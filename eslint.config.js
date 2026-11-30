@@ -30,10 +30,10 @@ export default tseslint.config(
     },
   },
   {
-    // Plain Node build scripts, e.g. packages/core/scripts/build-known-sites.mjs.
-    files: ["packages/*/scripts/**/*.mjs"],
+    // Plain Node scripts, e.g. packages/core/scripts/build-known-sites.mjs, packages/eval/bin.
+    files: ["packages/*/scripts/**/*.mjs", "packages/*/bin/**/*.mjs"],
     languageOptions: {
-      globals: { process: "readonly", console: "readonly", fetch: "readonly" },
+      globals: { process: "readonly", console: "readonly", fetch: "readonly", URL: "readonly" },
     },
   },
 );
