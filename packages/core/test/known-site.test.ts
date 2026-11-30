@@ -118,12 +118,14 @@ describe("knownSiteCheck", () => {
 });
 
 describe("scoreResults known-sites cap (TC-08)", () => {
-  const { suspicious } = scoring.thresholds;
+  it("keeps the cap below the suspicious threshold, so a capped score is always likely_safe", () => {
+    expect(scoring.knownSiteCap).toBeLessThan(scoring.thresholds.suspicious);
+  });
 
-  it("caps a would-be dangerous score at likely_safe, under the suspicious threshold", () => {
+  it("caps a would-be dangerous score at knownSiteCap (15, STY-FR-22), so likely_safe", () => {
     const out = scoreResults([result({ points: 90 }), known]);
     expect(out.verdict).toBe("likely_safe");
-    expect(out.score).toBe(suspicious - 1);
+    expect(out.score).toBe(scoring.knownSiteCap);
   });
 
   it("leaves a low score as it is", () => {

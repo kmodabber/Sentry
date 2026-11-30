@@ -1,6 +1,7 @@
 {
   "thresholds": { "suspicious": 35, "dangerous": 70 },
   "maxReasons": 4,
+  "knownSiteCap": 15,
   "red_flags": {
     "ip_host": 40,
     "at_symbol": 25,

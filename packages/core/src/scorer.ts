@@ -50,9 +50,9 @@ export function scoreResults(results: CheckResult[]): {
     .filter((r) => r.signal !== "error" && r.signal !== "skipped")
     .reduce((total, r) => total + r.points, 0);
   const { suspicious, dangerous } = scoring.thresholds;
-  // Known-sites cap (STY-FR-19, TC-08): a well-known site with no feed hit is at most
-  // likely_safe, and its score stays under the suspicious threshold so the two agree.
-  const score = Math.min(knownSite ? suspicious - 1 : 100, Math.round(sum));
+  // Known-sites cap (STY-FR-19, TC-08; 15 per STY-FR-22): a well-known site with no feed hit
+  // scores at most knownSiteCap, which is below the suspicious threshold, so it is likely_safe.
+  const score = Math.min(knownSite ? scoring.knownSiteCap : 100, Math.round(sum));
   const verdict: VerdictLabel =
     score >= dangerous ? "dangerous" : score >= suspicious ? "suspicious" : "likely_safe";
   return { verdict, score, reasons };
