@@ -11,7 +11,7 @@
     "export": "tsx scripts/export-features.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.15"
   },
   "dependencies": {
