@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  // core's ambient declarations ("?raw" imports, unicode-confusables) for the core sources we import
+  "include": ["src", "test", "../core/src/**/*.d.ts"]
+}

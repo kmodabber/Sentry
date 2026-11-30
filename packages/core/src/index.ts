@@ -38,4 +38,10 @@ export {
   knownSiteCheck,
   KNOWN_SITE_REASON,
 } from "./checks/known-site";
+export {
+  createChecks,
+  DEPLOYED_WORKER_URL,
+  FEED_CHECK_IDS,
+  type ChecksOptions,
+} from "./checks/all";
 export { createWorkerClient, WorkerRequestError, type WorkerClient } from "./worker-client";
