@@ -2,7 +2,14 @@
   {
     "id": "microsoft",
     "name": "Microsoft",
-    "domains": ["microsoft.com", "office.com", "live.com", "outlook.com", "microsoftonline.com"],
+    "domains": [
+      "microsoft.com",
+      "microsoft.ca",
+      "office.com",
+      "live.com",
+      "outlook.com",
+      "microsoftonline.com"
+    ],
     "keywords": ["microsoft", "office365", "outlook"],
     "country": "US"
   },
@@ -30,7 +37,7 @@
   {
     "id": "paypal",
     "name": "PayPal",
-    "domains": ["paypal.com"],
+    "domains": ["paypal.com", "paypal.ca"],
     "keywords": ["paypal"],
     "country": "US"
   },
@@ -44,7 +51,7 @@
   {
     "id": "rbc",
     "name": "RBC Royal Bank",
-    "domains": ["rbc.com", "rbcroyalbank.com"],
+    "domains": ["rbc.com", "rbc.ca", "rbcroyalbank.com"],
     "keywords": ["rbc", "royalbank"],
     "country": "CA"
   },
