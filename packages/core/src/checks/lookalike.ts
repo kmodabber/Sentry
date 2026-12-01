@@ -12,6 +12,16 @@
 // radius around "microsoft.com" does. Longer domains allow 2, which is what catches
 // rnicrosoft.com (2 edits from microsoft.com) and arnazon.com (2 edits from amazon.com).
 //
+// Short names (STY-118): when a real NAME (the part before the ending) is 4 letters or fewer
+// (bbc, nhl, rbc), a different name only counts if it differs by a lookalike swap: 0 for o,
+// 1 for l or i, rn for m. A plain 1-letter edit around a 3-letter name catches unrelated real
+// sites (bbc.com is one edit from rbc.com, nhl.com from dhl.com). A typo in the ending still
+// counts (rbc.cm), and so does a swap in the name (bm0.com).
+//
+// A real site on the known-sites list (STY-FR-19, checks/known-site.ts) is skipped by the
+// check itself, so google.ca, amazon.de, apple.co and bbc.com raise no lookalike reason. The
+// ending is still part of the comparison, so paypal.cm and tdcanadatrust.co are still caught.
+//
 // Never flags a brand's own real domain (TC-07), or anything in brands/safe-domains.txt: real
 // domains the STY-67 review found sitting one edit from a protected brand (cbc.ca vs nbc.ca,
 // ubs.com vs ups.com, bmw.com vs bmo.com) that a pure edit-distance rule can't tell apart on
@@ -21,11 +31,29 @@ import type { Brand, Check } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import brandsJson from "../../../../brands/brands.json";
 import safeDomainsRaw from "../../../../brands/safe-domains.txt?raw";
+import { findKnownSite } from "./known-site";
 
 const BRANDS = brandsJson as Brand[];
 
 /** Real domains this length or shorter only allow 1 edit, not 2. See file header. */
 const SHORT_DOMAIN_LENGTH = 8;
+
+/** Real names this length or shorter only count a lookalike swap as a name difference. */
+const SHORT_NAME_LENGTH = 4;
+
+/** The part of a domain before its ending: "paypal" for "paypal.com", "bbc" for "bbc.co.uk". */
+function nameOf(domain: string): string {
+  const dot = domain.indexOf(".");
+  return dot === -1 ? domain : domain.slice(0, dot);
+}
+
+/**
+ * Folds the swaps phishers use (0 for o, 1 for l or i, rn for m) into one form, so two names
+ * that differ only by those swaps come out equal.
+ */
+function foldSwaps(name: string): string {
+  return name.replace(/rn/g, "m").replace(/0/g, "o").replace(/[1i]/g, "l");
+}
 
 function parseSafeDomains(raw: string): Set<string> {
   const domains = raw
@@ -74,13 +102,23 @@ export function findLookalike(
   const realDomains = brands.flatMap((b) => b.domains.map((d) => d.toLowerCase()));
   if (realDomains.includes(domain)) return null;
 
+  const name = nameOf(domain);
   let best: LookalikeMatch | null = null;
   for (const real of realDomains) {
     const cap = real.length <= SHORT_DOMAIN_LENGTH ? 1 : 2;
     const edits = editDistance(domain, real);
-    if (edits >= 1 && edits <= cap && (!best || edits < best.edits)) {
-      best = { brandDomain: real, edits };
+    if (edits < 1 || edits > cap) continue;
+    // A short real name only counts a swap (bm0 for bmo), not an unrelated name one letter
+    // away (bbc for rbc). A different ending on the same name still counts (rbc.cm).
+    const realName = nameOf(real);
+    if (
+      realName.length <= SHORT_NAME_LENGTH &&
+      name !== realName &&
+      foldSwaps(name) !== foldSwaps(realName)
+    ) {
+      continue;
     }
+    if (!best || edits < best.edits) best = { brandDomain: real, edits };
   }
   return best;
 }
@@ -94,7 +132,8 @@ export function createLookalikeCheck(): Check {
       const started = Date.now();
       const base = { check: "lookalike" as const, ms: 0 };
       const { domain } = parseUrl(url);
-      const match = domain ? findLookalike(domain) : null;
+      // A well-known real site (google.ca, amazon.de) is never a lookalike of itself.
+      const match = domain && !findKnownSite(url) ? findLookalike(domain) : null;
       if (!match) {
         return { ...base, signal: "ok", points: 0, reason: null, ms: Date.now() - started };
       }
