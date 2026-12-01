@@ -1,6 +1,8 @@
 {
   "thresholds": { "suspicious": 35, "dangerous": 70 },
   "maxReasons": 4,
+  "ml": { "maxPoints": 35 },
+  "knownSite": { "capScore": 15 },
   "red_flags": {
     "ip_host": 40,
     "at_symbol": 25,
