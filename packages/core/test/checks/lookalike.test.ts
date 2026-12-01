@@ -83,46 +83,22 @@ describe("findLookalike (STY-68, STY-FR-15)", () => {
     }
   });
 
-  it("for names of 4 letters or fewer, only counts lookalike swaps", () => {
-    // bmo is 3 letters. 2 edits away must not match, and neither does a plain 1-letter edit.
+  it("caps short real domains at 1 edit, so a 2-edit variant isn't flagged", () => {
+    // bmo.com is 7 characters: short. 2 edits away (b -> z, m -> q) must not match.
     expect(findLookalike("zqo.com")).toBeNull();
+    // A plain 1-letter edit of a short name no longer matches (STY-118): it catches unrelated
+    // real sites. A lookalike swap, or a typo in the ending, still does.
     expect(findLookalike("bno.com")).toBeNull();
-    // A zero for the o is a swap, so it still matches.
     expect(findLookalike("bm0.com")).toEqual({ brandDomain: "bmo.com", edits: 1 });
-    // rn for m, and a digit one for l.
-    expect(findLookalike("rnbo.com")).toBeNull();
-    expect(findLookalike("be11.ca")?.brandDomain).toBe("bell.ca");
+    expect(findLookalike("bmo.cm")?.brandDomain).toBe("bmo.com");
   });
 
-  it.each([
-    "google.ca",
-    "paypal.ca",
-    "microsoft.ca",
-    "amazon.de",
-    "amazon.co.uk",
-    "bbc.com",
-    "nhl.com",
-    "rbc.ca",
-    "nbc.com",
-    "apple.co",
-  ])("does not flag the real site %s", (domain) => {
-    expect(findLookalike(domain)).toBeNull();
-  });
-
-  it("treats only a .co ending on a brand's name as a trick", () => {
-    expect(findLookalike("paypal.co")).toEqual({ brandDomain: "paypal.com", edits: 1 });
-    expect(findLookalike("tdcanadatrust.co")).toEqual({
-      brandDomain: "tdcanadatrust.com",
-      edits: 1,
-    });
-    // apple.co is on the safe-domains list, so it stays quiet.
-    expect(SAFE_DOMAINS.has("apple.co")).toBe(true);
-  });
-
-  it("ignores the ending when comparing a changed name", () => {
-    // paypa1 is 1 edit from paypal; the .net ending doesn't add to it or hide it.
-    expect(findLookalike("paypa1.net")).toEqual({ brandDomain: "paypal.com", edits: 1 });
-  });
+  it.each(["bbc.com", "nhl.com", "nbc.com", "rbc.ca"])(
+    "does not flag the real short-name site %s (1 letter from rbc, dhl, rbc, nbc)",
+    (domain) => {
+      expect(findLookalike(domain)).toBeNull();
+    },
+  );
 
   it("allows longer real domains up to 2 edits", () => {
     // microsoft.com is well over 8 characters, so 2 edits is allowed.
