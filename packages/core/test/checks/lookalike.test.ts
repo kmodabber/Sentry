@@ -86,9 +86,19 @@ describe("findLookalike (STY-68, STY-FR-15)", () => {
   it("caps short real domains at 1 edit, so a 2-edit variant isn't flagged", () => {
     // bmo.com is 7 characters: short. 2 edits away (b -> z, m -> q) must not match.
     expect(findLookalike("zqo.com")).toBeNull();
-    // 1 edit away still matches (this is also why safe-domains.txt exists).
-    expect(findLookalike("bno.com")?.brandDomain).toBe("bmo.com");
+    // A plain 1-letter edit of a short name no longer matches (STY-118): it catches unrelated
+    // real sites. A lookalike swap, or a typo in the ending, still does.
+    expect(findLookalike("bno.com")).toBeNull();
+    expect(findLookalike("bm0.com")).toEqual({ brandDomain: "bmo.com", edits: 1 });
+    expect(findLookalike("bmo.cm")?.brandDomain).toBe("bmo.com");
   });
+
+  it.each(["bbc.com", "nhl.com", "nbc.com", "rbc.ca"])(
+    "does not flag the real short-name site %s (1 letter from rbc, dhl, rbc, nbc)",
+    (domain) => {
+      expect(findLookalike(domain)).toBeNull();
+    },
+  );
 
   it("allows longer real domains up to 2 edits", () => {
     // microsoft.com is well over 8 characters, so 2 edits is allowed.

@@ -47,11 +47,19 @@ export function scoreResults(results: CheckResult[]): {
   score: number;
   reasons: Reason[];
 } {
+  const feedHit = results.some((r) => r.feedHit);
+  // STY-FR-19: on a known site with no feed hit, "well-known site" is why the verdict is
+  // Likely safe, so it leads even though it adds no points. Next to a feed hit it would only
+  // confuse, so it is left out.
+  const knownSite = feedHit ? undefined : results.find(isKnownSite);
   const reasons = results
     .filter((r) => r.reason !== null && r.signal !== "error" && r.signal !== "skipped")
+    .filter((r) => !(feedHit && isKnownSite(r)))
     .sort(
       (a, b) =>
-        SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] || countedPoints(b) - countedPoints(a),
+        Number(b === knownSite) - Number(a === knownSite) ||
+        SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] ||
+        countedPoints(b) - countedPoints(a),
     )
     .slice(0, scoring.maxReasons)
     .map((r): Reason => ({
@@ -60,13 +68,13 @@ export function scoreResults(results: CheckResult[]): {
       ...(r.source && { source: r.source }),
     }));
 
-  if (results.some((r) => r.feedHit)) {
+  if (feedHit) {
     return { verdict: "dangerous", score: 100, reasons };
   }
 
   const sum = results.reduce((total, r) => total + countedPoints(r), 0);
   const capped = Math.min(100, Math.round(sum));
-  const score = results.some(isKnownSite) ? Math.min(capped, scoring.knownSite.capScore) : capped;
+  const score = knownSite ? Math.min(capped, scoring.knownSite.capScore) : capped;
   const { suspicious, dangerous } = scoring.thresholds;
   const verdict: VerdictLabel =
     score >= dangerous ? "dangerous" : score >= suspicious ? "suspicious" : "likely_safe";
