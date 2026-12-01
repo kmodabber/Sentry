@@ -17,6 +17,7 @@ import type { Brand, Check, ParsedUrl } from "@sentry-ext/contracts";
 import { matchesBrandKeyword } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import brandsJson from "../../../../brands/brands.json";
+import { findKnownSite } from "./known-site";
 
 const BRANDS = brandsJson as Brand[];
 
@@ -62,7 +63,9 @@ export function createBrandMisuseCheck(): Check {
       const started = Date.now();
       const base = { check: "brand_misuse" as const, ms: 0 };
       const parsed = parseUrl(url);
-      const match = findBrandMisuse(parsed);
+      // A well-known real site that mentions a brand (en.wikipedia.org/wiki/PayPal,
+      // github.com/microsoft/vscode, reddit.com/r/apple) is not pretending to be it.
+      const match = findKnownSite(url) ? null : findBrandMisuse(parsed);
       if (!match) {
         return { ...base, signal: "ok", points: 0, reason: null, ms: Date.now() - started };
       }
