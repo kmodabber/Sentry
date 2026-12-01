@@ -180,7 +180,7 @@ describe("Safe Browsing check", () => {
     const v = await run(PHISHING_URL, createSafeBrowsingCheck(fakeWorker(GOOGLE_TEST_PAGES)));
     // The popup renders source "google" as "Advisory provided by Google".
     expect(v.reasons[0]).toEqual({
-      text: "Google Safe Browsing lists this page as a phishing site.",
+      text: "Google Safe Browsing lists this page as a suspected phishing site.",
       check: "safebrowsing",
       source: "google",
     });
