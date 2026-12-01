@@ -141,12 +141,12 @@ const row = (id: string, url: string, label: TestRow["label"]): TestRow => ({
   brand: "",
 });
 
-/** A Worker whose Safe Browsing lists nothing. */
+/** A Worker whose Safe Browsing and OpenPhish list nothing. */
 function fakeWorker(over: Partial<WorkerClient> = {}): WorkerClient {
   return {
     safeBrowsing: vi.fn(async () => ({ fullHashes: [] })),
     host: vi.fn(),
-    openPhish: vi.fn(),
+    openPhish: vi.fn(async () => ({ updatedAt: "2026-11-30T00:00:00Z", urls: [] })),
     ...over,
   } as WorkerClient;
 }
@@ -168,12 +168,15 @@ describe("runRows: the real pipeline (TC-14)", () => {
     ]);
     expect(outcomes[1]?.reasons[0]).toBe("known_site");
     expect(worker.safeBrowsing).not.toHaveBeenCalled();
+    expect(worker.openPhish).not.toHaveBeenCalled();
   });
 
   it("feeds on calls Safe Browsing for each row", async () => {
     const worker = fakeWorker();
     const { outcomes } = await runRows(rows, { feeds: true, worker, sleep: noSleep });
     expect(worker.safeBrowsing).toHaveBeenCalled();
+    // The OpenPhish list is downloaded once for the whole run, then matched locally.
+    expect(worker.openPhish).toHaveBeenCalledTimes(1);
     expect(outcomes.every((o) => !o.partial)).toBe(true);
   });
 
