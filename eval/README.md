@@ -66,7 +66,8 @@ pnpm evaluate eval/testset_v1.csv --out data/eval_v1.json
 This runs the extension's real pipeline in Node (the same check list, `createChecks` in
 `@sentry-ext/core`) over every row, twice:
 
-- **Feeds on**: Safe Browsing through the deployed Worker, as the extension does. Calls are
+- **Feeds on**: Safe Browsing and OpenPhish through the deployed Worker, as the extension does
+  (the OpenPhish list is downloaded once per run and matched locally). Calls are
   spaced to stay under the Worker's 60 a minute, so expect about one second per row. A row
   whose feed check fails is retried after a minute, then counted as partial.
 - **Feeds off**: on-device checks only. This is the "new pages" number: how PhishClaw does on

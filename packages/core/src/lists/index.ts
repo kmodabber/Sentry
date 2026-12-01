@@ -4,6 +4,7 @@ import abusedTldsRaw from "./abused_tlds.txt?raw";
 import shortenersRaw from "./shorteners.txt?raw";
 import hostingPlatformsRaw from "./hosting_platforms.txt?raw";
 import knownSitesRaw from "./known_sites.txt?raw";
+import knownSitesExcludeRaw from "./known_sites_exclude.txt?raw";
 
 function parseList(raw: string): string[] {
   return raw
@@ -19,3 +20,5 @@ export const SHORTENERS: ReadonlySet<string> = new Set(parseList(shortenersRaw))
 export const HOSTING_PLATFORMS: readonly string[] = parseList(hostingPlatformsRaw);
 /** Registrable domains from known_sites.txt (generated, see scripts/build-known-sites.mjs). */
 export const KNOWN_SITES: ReadonlySet<string> = new Set(parseList(knownSitesRaw));
+/** Cloud and user-content platforms anyone can publish on (also used by the OpenPhish check). */
+export const KNOWN_SITES_EXCLUDE: readonly string[] = parseList(knownSitesExcludeRaw);
