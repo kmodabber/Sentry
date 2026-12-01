@@ -5,7 +5,7 @@ import { defineConfig } from "wxt";
 export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifest: {
-    name: "Sentry",
+    name: "PhishClaw",
     description: "Tells you, in plain language, whether a page is likely phishing and why.",
     permissions: ["activeTab"],
   },
