@@ -19,6 +19,8 @@ ml/models/
 dist/
 node_modules/
 *.zip
+test-results/
+playwright-report/
 
 # python
 .venv/
