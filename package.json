@@ -10,6 +10,7 @@
     "worker:fake": "pnpm --filter @sentry-ext/worker dev:fake",
     "demo": "node demo/serve.js",
     "evaluate": "pnpm --filter @sentry-ext/eval evaluate",
+    "tune": "pnpm --filter @sentry-ext/eval tune",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",

@@ -30,6 +30,7 @@
 import type { Brand, Check } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import brandsJson from "../../../../brands/brands.json";
+import scoring from "../scoring.json";
 import safeDomainsRaw from "../../../../brands/safe-domains.txt?raw";
 import { findKnownSite } from "./known-site";
 
@@ -140,7 +141,7 @@ export function createLookalikeCheck(): Check {
       return {
         ...base,
         signal: "danger",
-        points: 80,
+        points: scoring.checks.lookalike,
         reason: `This looks like ${match.brandDomain} but it is not.`,
         evidence: { brand: match.brandDomain, edits: match.edits },
         ms: Date.now() - started,
