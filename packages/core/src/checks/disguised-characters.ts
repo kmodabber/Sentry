@@ -18,6 +18,7 @@ import type { Brand, Check } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import { rectifyConfusion } from "unicode-confusables";
 import brandsJson from "../../../../brands/brands.json";
+import scoring from "../scoring.json";
 
 const BRANDS = brandsJson as Brand[];
 
@@ -62,7 +63,7 @@ export function createDisguisedCharactersCheck(): Check {
       return {
         ...base,
         signal: "danger",
-        points: 80,
+        points: scoring.checks.homograph,
         reason: `This looks like ${match.brandDomain}, spelled with disguised letters (${parsed.hostnameUnicode}).`,
         evidence: { brand: match.brandDomain },
         ms: Date.now() - started,
