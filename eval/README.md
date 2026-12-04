@@ -20,15 +20,15 @@ UTF-8, comma-separated, one header row, columns in exactly this order:
 id,url_defanged,label,source,collected_on,brand,slice
 ```
 
-| Column         | Rule                                                                                                                                                    | Example                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `id`           | Unique in the file. Lower-case letters, digits, `-`, `_`                                                                                                | `v1-0001`                              |
-| `url_defanged` | Starts with `hxxp://` or `hxxps://`; every dot in the host written `[.]`; no live `http://` or `https://` anywhere                                      | `hxxps://login[.]example[.]com/verify` |
-| `label`        | `phish` or `benign`                                                                                                                                     | `phish`                                |
-| `source`       | Where the row came from: `openphish` (STY-113 collector) or `manual` (hand-collected hard benign, STY-116)                                              | `openphish`                            |
-| `collected_on` | Date first seen or collected, `YYYY-MM-DD`                                                                                                              | `2026-11-18`                           |
-| `brand`        | Empty, or a brand `id` from `brands/brands.json` (C4) that the page imitates or belongs to                                                              | `interac`                              |
-| `slice`        | `general`, `canada` (Canadian brand or audience) or `hard_benign` (real pages that look risky: bank, government and telecom logins, free-hosting pages) | `general`                              |
+| Column         | Rule                                                                                                                                                                    | Example                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `id`           | Unique in the file. Lower-case letters, digits, `-`, `_`                                                                                                                | `v1-0001`                              |
+| `url_defanged` | Starts with `hxxp://` or `hxxps://`; every dot in the host written `[.]`; no live `http://` or `https://` anywhere                                                      | `hxxps://login[.]example[.]com/verify` |
+| `label`        | `phish` or `benign`                                                                                                                                                     | `phish`                                |
+| `source`       | Where the row came from: `openphish` (STY-113 collector), `manual` (hand-collected hard benign, STY-116) or `phreshphish` (benign rows from the PhreshPhish test split) | `openphish`                            |
+| `collected_on` | Date first seen or collected, `YYYY-MM-DD`                                                                                                                              | `2026-11-18`                           |
+| `brand`        | Empty, or a brand `id` from `brands/brands.json` (C4) that the page imitates or belongs to                                                                              | `interac`                              |
+| `slice`        | `general`, `canada` (Canadian brand or audience) or `hard_benign` (real pages that look risky: bank, government and telecom logins, free-hosting pages)                 | `general`                              |
 
 Extra rules:
 
