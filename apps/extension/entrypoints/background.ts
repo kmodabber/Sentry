@@ -8,6 +8,7 @@ import {
   type KeyValueStore,
 } from "@sentry-ext/core";
 import type { Verdict } from "@sentry-ext/contracts";
+import { openWelcomeOnInstall } from "@/utils/first-run";
 
 export type CheckPageMessage = { type: "check-page"; url: string };
 
@@ -47,7 +48,13 @@ export default defineBackground(() => {
     browser.alarms.create(OPENPHISH_ALARM, { periodInMinutes: OPENPHISH_REFRESH_MS / 60_000 });
     refreshOpenPhish();
   };
-  browser.runtime.onInstalled.addListener(schedule);
+  browser.runtime.onInstalled.addListener((details) => {
+    schedule();
+    // First-run page (STY-87): fresh installs only, never updates. tabs.create needs no permission.
+    openWelcomeOnInstall(details, () =>
+      browser.tabs.create({ url: browser.runtime.getURL("/welcome.html") }),
+    ).catch(() => undefined);
+  });
   browser.runtime.onStartup.addListener(schedule);
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === OPENPHISH_ALARM) refreshOpenPhish();
