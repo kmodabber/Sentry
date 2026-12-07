@@ -185,4 +185,8 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    # Run through the package import, so the saved model refers to
+    # sentry_ml.model_choice.Calibrated (loadable later), not __main__.Calibrated.
+    import importlib
+
+    raise SystemExit(importlib.import_module("sentry_ml.model_choice").main(sys.argv[1:]))
