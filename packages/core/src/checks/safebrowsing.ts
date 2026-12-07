@@ -207,11 +207,11 @@ interface PrefixEntry {
 const THREAT_ORDER = ["SOCIAL_ENGINEERING", "MALWARE", "UNWANTED_SOFTWARE"];
 
 const REASONS: Record<string, string> = {
-  SOCIAL_ENGINEERING: "Google Safe Browsing lists this page as a phishing site.",
-  MALWARE: "Google Safe Browsing lists this page as spreading malware.",
-  UNWANTED_SOFTWARE: "Google Safe Browsing lists this page as pushing unwanted software.",
+  SOCIAL_ENGINEERING: "Google Safe Browsing lists this page as a suspected phishing site.",
+  MALWARE: "Google Safe Browsing lists this page as suspected malware.",
+  UNWANTED_SOFTWARE: "Google Safe Browsing lists this page as suspected unwanted software.",
 };
-const GENERIC_REASON = "Google Safe Browsing lists this page as unsafe.";
+const GENERIC_REASON = "Google Safe Browsing lists this page as suspected to be unsafe.";
 
 export interface SafeBrowsingOptions {
   /** For tests. */

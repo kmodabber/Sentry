@@ -9,6 +9,7 @@
     "zip": "wxt zip",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
@@ -18,9 +19,11 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "@wxt-dev/module-react": "^1.1.0",
+    "sharp": "^0.35.6",
     "wxt": "^0.21.5"
   }
 }

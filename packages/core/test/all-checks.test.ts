@@ -8,6 +8,7 @@ describe("createChecks (STY-FR-40: one check list for the extension and the eval
     expect(createChecks({ worker }).map((c) => c.id)).toEqual([
       "red_flags",
       "safebrowsing",
+      "openphish",
       "lookalike",
       "homograph",
       "brand_misuse",

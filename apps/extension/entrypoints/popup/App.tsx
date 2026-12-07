@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Verdict, VerdictLabel } from "@sentry-ext/contracts";
 import { findBrandEvidence, findBrandInSubdomain, highlightDomain, splitHost } from "./domain-diff";
+import { partialNotice } from "./partial-notice";
 
 // Popup v0 (Ethan Ung owns this). Wording follows the guide: plain words, never "safe" alone.
 const LABEL_TEXT: Record<VerdictLabel, string> = {
@@ -81,32 +82,74 @@ function Domain({ verdict }: { verdict: Verdict }) {
   );
 }
 
-type State =
+export type State =
   { kind: "loading" } | { kind: "error"; message: string } | { kind: "done"; verdict: Verdict };
+
+// Longer than the pipeline's 3 s cap on each check: only reached if no answer ever comes.
+const LOAD_TIMEOUT_MS = 10_000;
+
+const LOAD_FAILED: State = {
+  kind: "error",
+  message: "Something went wrong, so this page wasn't checked. Close this and try again.",
+};
+
+async function checkActiveTab(): Promise<State> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url) return { kind: "error", message: "PhishClaw can't read this page's address." };
+  const res = await browser.runtime.sendMessage({ type: "check-page", url: tab.url });
+  if (!res) return LOAD_FAILED;
+  if ("error" in res) return { kind: "error", message: res.error };
+  return { kind: "done", verdict: res as Verdict };
+}
+
+/** Always settles on a verdict or an error, so the popup can't stay on loading (STY-FR-33). */
+export async function loadState(): Promise<State> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<State>((resolve) => {
+    timer = setTimeout(
+      () =>
+        resolve({
+          kind: "error",
+          message:
+            "This is taking too long, so this page wasn't checked. Close this and try again.",
+        }),
+      LOAD_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([checkActiveTab(), timeout]);
+  } catch {
+    return LOAD_FAILED;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export default function App() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
-    (async () => {
-      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-      if (!tab?.url) {
-        setState({ kind: "error", message: "Sentry can't read this page's address." });
-        return;
-      }
-      const res = await browser.runtime.sendMessage({ type: "check-page", url: tab.url });
-      if (!res || "error" in res) {
-        setState({ kind: "error", message: res?.error ?? "Something went wrong." });
-      } else {
-        setState({ kind: "done", verdict: res as Verdict });
-      }
-    })();
+    loadState().then(setState);
   }, []);
 
-  if (state.kind === "loading") return <main className="popup">Checking this page…</main>;
+  return <Popup state={state} />;
+}
+
+export function Popup({ state }: { state: State }) {
+  if (state.kind === "loading") {
+    return (
+      <main className="popup">
+        <p className="loading" role="status" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          Checking this page…
+        </p>
+      </main>
+    );
+  }
   if (state.kind === "error") return <main className="popup">{state.message}</main>;
 
   const v = state.verdict;
+  const notice = partialNotice(v);
   return (
     <main className={`popup verdict-${v.verdict}`}>
       <div className="headline">
@@ -115,6 +158,16 @@ export default function App() {
         </span>
         <h1>{LABEL_TEXT[v.verdict]}</h1>
       </div>
+      {notice.warning && (
+        <p className="partial-warning">
+          <span className="partial-icon" aria-hidden="true">
+            !
+          </span>
+          <span>
+            <strong>Incomplete result:</strong> {notice.warning}
+          </span>
+        </p>
+      )}
       <Domain verdict={v} />
       <p className="score">Risk score: {v.score} / 100</p>
       {v.reasons.length > 0 ? (
@@ -129,11 +182,13 @@ export default function App() {
           ))}
         </ul>
       ) : (
-        <p>We didn't find warning signs on this page.</p>
+        <p>
+          {v.partial
+            ? "The checks that ran didn't find warning signs on this page."
+            : "We didn't find warning signs on this page."}
+        </p>
       )}
-      {v.partial && (
-        <p className="partial">Some checks didn't finish, so this result may be incomplete.</p>
-      )}
+      {notice.skipped && <p className="partial-skipped">{notice.skipped}</p>}
       {showsNoCheckIsPerfect(v.verdict) && <p className="disclaimer">No check is perfect.</p>}
     </main>
   );
