@@ -1,0 +1,36 @@
+# Popular domains the known-sites list (STY-FR-19) must leave out, on top of
+# hosting_platforms.txt and shorteners.txt: cloud, app-hosting, file-hosting and
+# form/blog platforms where anyone can put up a page under the platform's domain.
+# Phishing kits are routinely hosted on all of these, so their Tranco rank says
+# nothing about a page on them. Kept separate from hosting_platforms.txt so adding
+# one here doesn't also give it red_flags' free_hosting points.
+# Matched against Tranco's registrable domains by the same suffix rule.
+amazonaws.com
+cloudfront.net
+googleusercontent.com
+googleapis.com
+appspot.com
+windows.net
+azurewebsites.net
+azureedge.net
+workers.dev
+r2.dev
+herokuapp.com
+onrender.com
+fly.dev
+replit.app
+repl.co
+webflow.io
+square.site
+godaddysites.com
+wordpress.com
+tumblr.com
+medium.com
+forms.gle
+ngrok.io
+ngrok.com
+ngrok-free.app
+ipfs.io
+dweb.link
+dropbox.com
+dropboxusercontent.com

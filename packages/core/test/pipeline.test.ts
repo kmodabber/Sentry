@@ -130,8 +130,10 @@ describe("scoreResults", () => {
   });
 
   it("orders reasons by signal and caps them at 4", () => {
+    // Not known_site: a known_site result with a reason is a known-site match, whose
+    // reason leads (STY-FR-19, covered in known-site.test.ts).
     const s = scoreResults([
-      result({ check: "known_site", signal: "ok", reason: "ok" }),
+      result({ check: "homograph", signal: "ok", reason: "ok" }),
       result({ check: "red_flags", signal: "warn", points: 10, reason: "warn low" }),
       result({ check: "lookalike", signal: "danger", points: 50, reason: "danger" }),
       result({ check: "domain_age", signal: "warn", points: 20, reason: "warn high" }),

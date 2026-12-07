@@ -10,13 +10,14 @@
 // visiting a genuine microsoft.com page never gets checked against paypal's keywords either.
 // A keyword still catches an unrelated real site that happens to mention a brand name
 // (a news article about a PayPal scam, say); that residual risk is accepted here the same way
-// doc 02's known-sites cap (FR-19, not built yet) is meant to handle it project-wide, which is
+// doc 02's known-sites cap (FR-19, checks/known-site.ts) handles it project-wide, which is
 // why this is "warn" and moderate points, not "danger" — a brand mention alone isn't proof.
 
 import type { Brand, Check, ParsedUrl } from "@sentry-ext/contracts";
 import { matchesBrandKeyword } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import brandsJson from "../../../../brands/brands.json";
+import { findKnownSite } from "./known-site";
 
 const BRANDS = brandsJson as Brand[];
 
@@ -62,7 +63,9 @@ export function createBrandMisuseCheck(): Check {
       const started = Date.now();
       const base = { check: "brand_misuse" as const, ms: 0 };
       const parsed = parseUrl(url);
-      const match = findBrandMisuse(parsed);
+      // A well-known real site that mentions a brand (en.wikipedia.org/wiki/PayPal,
+      // github.com/microsoft/vscode, reddit.com/r/apple) is not pretending to be it.
+      const match = findKnownSite(url) ? null : findBrandMisuse(parsed);
       if (!match) {
         return { ...base, signal: "ok", points: 0, reason: null, ms: Date.now() - started };
       }
