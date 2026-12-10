@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@sentry-ext/contracts": "workspace:*",
-    "tldts": "^7.6.2"
+    "tldts": "^7.6.4"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261127.1",
-    "wrangler": "^4.169.0"
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "wrangler": "^4.171.0"
   }
 }
