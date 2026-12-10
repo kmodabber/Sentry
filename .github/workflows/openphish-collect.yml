@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Restore collected data from earlier runs
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/openphish
           key: openphish-${{ github.run_id }}
@@ -58,7 +58,7 @@ jobs:
 
       - name: Save collected data for the next run
         if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data/openphish
           key: openphish-${{ github.run_id }}-${{ github.run_attempt }}
