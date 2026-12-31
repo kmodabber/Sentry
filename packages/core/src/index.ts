@@ -1,5 +1,5 @@
 export { runPipeline, type PipelineOptions } from "./pipeline";
-export { scoreResults } from "./scorer";
+export { scoreResults, type ScoringConfig } from "./scorer";
 export { STANDIN_CHECKS, standinRedFlags } from "./standins";
 export {
   canonicalize,
@@ -56,3 +56,4 @@ export {
   type StoredOpenPhishList,
 } from "./checks/openphish";
 export { createWorkerClient, WorkerRequestError, type WorkerClient } from "./worker-client";
+export { default as scoringConfig } from "./scoring.json";

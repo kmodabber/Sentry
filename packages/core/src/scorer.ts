@@ -1,6 +1,9 @@
 import type { CheckResult, Reason, Signal, VerdictLabel } from "@sentry-ext/contracts";
 import scoring from "./scoring.json";
 
+/** The shape of scoring.json. The tuning script (STY-76) tries other values of it. */
+export type ScoringConfig = typeof scoring;
+
 const SIGNAL_ORDER: Record<Signal, number> = {
   danger: 0,
   warn: 1,
@@ -15,10 +18,10 @@ const SIGNAL_ORDER: Record<Signal, number> = {
  * Verdict.missing, never as a pass). The ML model adds at most scoring.ml.maxPoints, so it
  * never decides a verdict alone (doc 02 section 6, TC-09).
  */
-function countedPoints(r: CheckResult): number {
+function countedPoints(r: CheckResult, config: ScoringConfig = scoring): number {
   if (r.signal === "error" || r.signal === "skipped") return 0;
   const points = Math.max(0, r.points);
-  return r.check === "ml" ? Math.min(points, scoring.ml.maxPoints) : points;
+  return r.check === "ml" ? Math.min(points, config.ml.maxPoints) : points;
 }
 
 /**
@@ -40,9 +43,12 @@ function isKnownSite(r: CheckResult): boolean {
  *  3. A known site with no feed hit is capped at 15 (Likely safe).
  *  4. Likely safe below 35, Suspicious from 35, Dangerous from 70 (thresholds in scoring.json).
  *  5. The reasons are the top 2 to 4: fewer only when fewer checks gave one.
- * Weights are placeholders until the Stage 3 tuning (STY-FR-23).
+ * The weights are frozen (STY-76): scoring-frozen.test.ts fails if scoring.json changes.
  */
-export function scoreResults(results: CheckResult[]): {
+export function scoreResults(
+  results: CheckResult[],
+  config: ScoringConfig = scoring,
+): {
   verdict: VerdictLabel;
   score: number;
   reasons: Reason[];
@@ -59,9 +65,9 @@ export function scoreResults(results: CheckResult[]): {
       (a, b) =>
         Number(b === knownSite) - Number(a === knownSite) ||
         SIGNAL_ORDER[a.signal] - SIGNAL_ORDER[b.signal] ||
-        countedPoints(b) - countedPoints(a),
+        countedPoints(b, config) - countedPoints(a, config),
     )
-    .slice(0, scoring.maxReasons)
+    .slice(0, config.maxReasons)
     .map((r): Reason => ({
       text: r.reason as string,
       check: r.check,
@@ -72,10 +78,10 @@ export function scoreResults(results: CheckResult[]): {
     return { verdict: "dangerous", score: 100, reasons };
   }
 
-  const sum = results.reduce((total, r) => total + countedPoints(r), 0);
+  const sum = results.reduce((total, r) => total + countedPoints(r, config), 0);
   const capped = Math.min(100, Math.round(sum));
-  const score = knownSite ? Math.min(capped, scoring.knownSite.capScore) : capped;
-  const { suspicious, dangerous } = scoring.thresholds;
+  const score = knownSite ? Math.min(capped, config.knownSite.capScore) : capped;
+  const { suspicious, dangerous } = config.thresholds;
   const verdict: VerdictLabel =
     score >= dangerous ? "dangerous" : score >= suspicious ? "suspicious" : "likely_safe";
   return { verdict, score, reasons };

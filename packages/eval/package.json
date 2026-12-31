@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "evaluate": "node bin/evaluate.mjs",
+    "tune": "node bin/tune.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },

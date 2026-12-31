@@ -3,6 +3,7 @@
   "maxReasons": 4,
   "ml": { "maxPoints": 35 },
   "knownSite": { "capScore": 15 },
+  "checks": { "lookalike": 80, "homograph": 80, "brand_misuse": 50 },
   "red_flags": {
     "ip_host": 40,
     "at_symbol": 25,

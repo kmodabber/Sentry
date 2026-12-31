@@ -18,6 +18,7 @@ import { matchesBrandKeyword } from "@sentry-ext/contracts";
 import { parseUrl } from "@sentry-ext/url-parser";
 import brandsJson from "../../../../brands/brands.json";
 import { findKnownSite } from "./known-site";
+import scoring from "../scoring.json";
 
 const BRANDS = brandsJson as Brand[];
 
@@ -72,7 +73,7 @@ export function createBrandMisuseCheck(): Check {
       return {
         ...base,
         signal: "warn",
-        points: 50,
+        points: scoring.checks.brand_misuse,
         reason: `It mentions ${match.brand.name}, but the site is ${parsed.domain ?? parsed.hostname}.`,
         evidence: { brand: match.brand.domains[0]! },
         ms: Date.now() - started,
