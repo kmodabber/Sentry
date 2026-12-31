@@ -25,7 +25,7 @@ COLUMNS = ["id", "url_defanged", "label", "source", "collected_on", "brand", "sl
 LABELS = {"phish", "benign"}
 SLICES = {"general", "canada", "hard_benign"}
 # Where a row came from. Add a source here (and to eval/README.md) through a contract/ PR.
-SOURCES = {"openphish", "manual"}
+SOURCES = {"openphish", "manual", "phreshphish"}
 MAX_PER_DOMAIN = 3
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")

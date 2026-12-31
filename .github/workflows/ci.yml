@@ -39,6 +39,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # End-to-end tests (TC-17) load the build above into Chromium.
+      - run: pnpm --filter @sentry-ext/extension exec playwright install --with-deps chromium
+      - run: pnpm e2e
       - uses: actions/upload-artifact@v7
         with:
           name: sentry-extension
